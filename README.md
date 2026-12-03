@@ -60,6 +60,7 @@ moves the sensor on to the next departure.
 | `showStart` | on | Show when the event starts, from the `event_start` attribute |
 | `titlePosition` | `above` | Plain digits only: `above` puts the title over the clock; `left` puts it (with the event and the date) to the left of the clock |
 | `showEvent` | on | Show the event's name from the sensor's `event` attribute |
+| `centered` | off | Keep the countdown and its text together in the middle of the card (ring, trip line, and plain digits with the title on the left) |
 | `showSeconds` | on | Show the seconds column |
 | `showTarget` | on | Show the leave time |
 

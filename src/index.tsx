@@ -156,6 +156,7 @@ export default function HaCountdown({ config, style }: PluginComponentProps) {
   const heading = title || entityLabel(data, entityId);
 
   const titleLeft = config.titlePosition === 'left';
+  const centered = config.centered === true;
 
   const frame: React.CSSProperties = {
     ...hostFrameStyle(style, { baseFontSize: 24 }),
@@ -183,7 +184,7 @@ export default function HaCountdown({ config, style }: PluginComponentProps) {
     }
     return (
       <div style={frame}>
-        <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.3em' }}>
+        <div style={{ flex: centered ? '0 1 auto' : '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.3em' }}>
           <div style={{ fontSize: '1.3em', fontWeight: 600, lineHeight: 1.15, overflowWrap: 'anywhere' }}>{heading}</div>
           {event && <div style={{ fontSize: '1em', fontWeight: 500, lineHeight: 1.2, overflowWrap: 'anywhere' }}>{event}</div>}
           {footnote}
@@ -219,6 +220,7 @@ export default function HaCountdown({ config, style }: PluginComponentProps) {
       start: start && start.getTime() > target.getTime() ? start : null,
       showStart, readyMinutes, goMinutes, windowMinutes,
       unreachable: problem === 'unreachable',
+      centered,
       formatTime: (d) => (formatDate ? formatDate(d, 'h:mm a') : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })),
     };
     if (countdownStyle === 'trip') return <TripCard {...props} />;

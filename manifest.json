@@ -23,7 +23,8 @@
     "readyMinutes": 15,
     "goMinutes": 5,
     "windowMinutes": 60,
-    "showStart": true
+    "showStart": true,
+    "centered": false
   },
   "defaultSize": {
     "w": 600,
@@ -129,6 +130,13 @@
           "field": "style",
           "equals": "digits"
         }
+      },
+      "centered": {
+        "type": "boolean",
+        "title": "Center the content",
+        "description": "Keeps the countdown and its text together in the middle of the card. The flip clock and a title above the clock are always centered.",
+        "ui:widget": "toggle",
+        "ui:group": "Layout"
       },
       "showSeconds": {
         "type": "boolean",

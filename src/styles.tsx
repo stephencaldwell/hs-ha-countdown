@@ -31,6 +31,9 @@ export interface StyleProps {
   goMinutes: number;
   windowMinutes: number;
   unreachable: boolean;
+  /** Keep the countdown and its text together in the middle of the card
+   *  instead of letting the text take the spare width. */
+  centered: boolean;
   formatTime: (d: Date) => string;
 }
 
@@ -193,7 +196,10 @@ export function RingCard(p: StyleProps) {
       className={stage === 'go' || stage === 'left' ? 'hsc-urgent' : undefined}
       style={{
         ...p.frame, position: 'relative', overflow: 'hidden', containerType: 'size',
-        display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', alignItems: 'center', gap: '1em',
+        display: 'grid', alignItems: 'center', gap: '1em',
+        ...(p.centered
+          ? { gridTemplateColumns: 'auto minmax(0, max-content)', justifyContent: 'center' }
+          : { gridTemplateColumns: 'auto minmax(0, 1fr)' }),
       }}
     >
       <Keyframes />
@@ -252,7 +258,7 @@ export function TripCard(p: StyleProps) {
       style={{ ...p.frame, position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '0.9em' }}
     >
       <Keyframes />
-      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '0.8em' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: p.centered ? 'center' : 'space-between', gap: p.centered ? '1.2em' : '0.8em' }}>
         <Names p={p} size={1.25} />
         <div className="hsc-move" style={{ fontSize: stage === 'left' ? '1.4em' : '2em', fontWeight: 800, lineHeight: 1, color, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
           {label}
