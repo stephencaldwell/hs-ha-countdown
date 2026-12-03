@@ -1,6 +1,7 @@
 import React from 'react';
 import type { PluginComponentProps } from './hs-plugin';
 import { hostFrameStyle } from './host-style';
+import { FlipCard, RingCard, TripCard, type CountdownStyle, type StyleProps } from './styles';
 import {
   entityLabel,
   isEntityId,
@@ -8,6 +9,7 @@ import {
   pad2,
   activeTarget,
   eventName,
+  eventStart,
   parseTarget,
   remaining,
   roundUpToMinute,
@@ -133,6 +135,16 @@ export default function HaCountdown({ config, style }: PluginComponentProps) {
     : 'Nothing coming up';
 
   const showEvent = config.showEvent !== false;
+  const showStart = config.showStart !== false;
+  const countdownStyle: CountdownStyle = (['ring', 'trip', 'flip', 'digits'] as const)
+    .find((s) => s === config.style) ?? 'ring';
+  const minutes = (value: unknown, fallback: number, min: number) => {
+    const n = Number(value);
+    return Number.isFinite(n) && n >= min ? n : fallback;
+  };
+  const readyMinutes = minutes(config.readyMinutes, 15, 1);
+  const goMinutes = Math.min(minutes(config.goMinutes, 5, 1), readyMinutes);
+  const windowMinutes = minutes(config.windowMinutes, 60, 5);
 
   const { data, problem, loaded } = useEntityState(entityId, refreshMs);
   const now = useNow(1000);
@@ -140,6 +152,7 @@ export default function HaCountdown({ config, style }: PluginComponentProps) {
   const departure = React.useMemo(() => parseTarget(data?.state), [data]);
   const target = activeTarget(departure, now);
   const event = showEvent && target ? eventName(data) : null;
+  const start = React.useMemo(() => eventStart(data), [data]);
   const heading = title || entityLabel(data, entityId);
 
   const titleLeft = config.titlePosition === 'left';
@@ -197,9 +210,24 @@ export default function HaCountdown({ config, style }: PluginComponentProps) {
     return card(<div style={{ fontSize: '0.85em', opacity: 0.7 }}>{emptyText}</div>);
   }
 
+  const formatDate = window.__HS_SDK__?.formatDate;
+
+  if (countdownStyle !== 'digits') {
+    const props: StyleProps = {
+      frame: hostFrameStyle(style, { baseFontSize: 24 }),
+      heading, event, target, now, showSeconds, showTarget, finishedText,
+      start: start && start.getTime() > target.getTime() ? start : null,
+      showStart, readyMinutes, goMinutes, windowMinutes,
+      unreachable: problem === 'unreachable',
+      formatTime: (d) => (formatDate ? formatDate(d, 'h:mm a') : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })),
+    };
+    if (countdownStyle === 'trip') return <TripCard {...props} />;
+    if (countdownStyle === 'flip') return <FlipCard {...props} />;
+    return <RingCard {...props} />;
+  }
+
   const exact = remaining(target, now);
   const left = showSeconds ? exact : roundUpToMinute(exact);
-  const formatDate = window.__HS_SDK__?.formatDate;
   const targetText = formatDate
     ? formatDate(target, "EEE, MMM d 'at' h:mm a")
     : target.toLocaleString();
@@ -229,6 +257,7 @@ export default function HaCountdown({ config, style }: PluginComponentProps) {
   const footnote = showTarget ? (
     <div style={{ fontSize: '0.7em', opacity: 0.6 }}>
       {targetText}
+      {showStart && start && start.getTime() > target.getTime() && formatDate ? ` · starts ${formatDate(start, 'h:mm a')}` : ''}
       {problem === 'unreachable' ? ' · not updating' : ''}
     </div>
   ) : undefined;

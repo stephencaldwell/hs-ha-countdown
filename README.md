@@ -8,7 +8,27 @@ sensor, and can show the event's name with it. Out of the box it watches
 state: "2026-11-23T13:55:00+00:00"
 attributes:
   event: "Simon Swim"
+  event_start: "2026-11-23T09:30:00-05:00"
 ```
+
+Four styles share the same countdown:
+
+- **Ring** (default): a ring beside the event name drains through the last hour before
+  leaving.
+- **Trip line**: a car rides a line toward the leave time, then on to the event's start.
+- **Flip clock**: split-flap digits that flip as they change.
+- **Plain digits**: the original days, hours, minutes and seconds.
+
+The animated styles change colour as the leave time gets close:
+
+| Stage | When | Colour |
+|---|---|---|
+| Plenty of time | before **Get ready at** | blue |
+| Get ready to go | from **Get ready at** (15 min) | amber |
+| Shoes on, time to go | from **Go now at** (5 min) | coral, with a pulse |
+| Finished text | the leave time, held for a minute | coral flash, and a car drives off the ring card |
+
+With the system's reduced motion setting on, the colours still change but nothing moves.
 
 The countdown uses the sensor's state. The name comes from the `event` attribute and
 can be turned off with **Show the event's name**. When the time comes, the finished
@@ -33,10 +53,15 @@ moves the sensor on to the next departure.
 | `title` | empty | Heading; empty uses the sensor's friendly name |
 | `finishedText` | `It's time!` | Shown for a minute after a departure leaves |
 | `emptyText` | `Nothing coming up` | Shown when the sensor has no time, or a minute after it passes |
-| `titlePosition` | `above` | `above` puts the title over the clock; `left` puts it (with the event and the date) to the left of the clock |
+| `style` | `ring` | `ring`, `trip`, `flip` or `digits` |
+| `readyMinutes` | 15 | Minutes before leaving that the countdown turns amber |
+| `goMinutes` | 5 | Minutes before leaving that it turns coral and pulses |
+| `windowMinutes` | 60 | How much time the ring and trip line cover |
+| `showStart` | on | Show when the event starts, from the `event_start` attribute |
+| `titlePosition` | `above` | Plain digits only: `above` puts the title over the clock; `left` puts it (with the event and the date) to the left of the clock |
 | `showEvent` | on | Show the event's name from the sensor's `event` attribute |
 | `showSeconds` | on | Show the seconds column |
-| `showTarget` | on | Show the date and time under the countdown |
+| `showTarget` | on | Show the leave time |
 
 The request goes through the hub's plugin proxy (`localNetwork` permission, `*` domains),
 so the token never reaches the display.
