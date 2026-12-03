@@ -1,0 +1,68 @@
+name: Pull request
+
+# Every pull request is built, tested and packed the same way a release is,
+# and the packed plugin.tar.gz is attached to the run as an artifact so the
+# change can be installed on a hub and tried before it merges.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      - run: npm test
+
+      - name: Pack
+        id: pack
+        run: |
+          npm run pack
+          tar -tzf plugin.tar.gz
+          sha256sum plugin.tar.gz | tee plugin.tar.gz.sha256
+          id=$(node -p "require('./manifest.json').id")
+          version=$(node -p "require('./manifest.json').version")
+          echo "name=$id-$version-pr${{ github.event.pull_request.number || 'manual' }}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(cut -d' ' -f1 plugin.tar.gz.sha256)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload plugin.tar.gz
+        id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: |
+            plugin.tar.gz
+            plugin.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Summary
+        env:
+          NAME: ${{ steps.pack.outputs.name }}
+          URL: ${{ steps.upload.outputs.artifact-url }}
+          SHA: ${{ steps.pack.outputs.sha }}
+        run: |
+          {
+            echo "### Packed plugin"
+            echo
+            echo "Download [$NAME]($URL), unzip it, and install \`plugin.tar.gz\` on a hub."
+            echo
+            echo "SHA-256 of plugin.tar.gz: \`$SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"

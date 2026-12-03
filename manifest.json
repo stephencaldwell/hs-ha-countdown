@@ -1,8 +1,8 @@
 {
   "id": "hs-ha-countdown",
   "name": "Home Assistant Countdown",
-  "version": "1.0.0",
-  "description": "Counts down to the time in a Home Assistant timestamp sensor, with the event's name.",
+  "version": "1.1.0",
+  "description": "An animated countdown to the time in a Home Assistant timestamp sensor, with the event's name.",
   "author": "stephencaldwell",
   "license": "MIT",
   "minAppVersion": "1.15.0",
@@ -18,7 +18,13 @@
     "finishedText": "It's time!",
     "emptyText": "Nothing coming up",
     "refreshSeconds": 60,
-    "titlePosition": "above"
+    "titlePosition": "above",
+    "style": "ring",
+    "readyMinutes": 15,
+    "goMinutes": 5,
+    "windowMinutes": 60,
+    "showStart": true,
+    "centered": false
   },
   "defaultSize": {
     "w": 600,
@@ -89,6 +95,24 @@
         "ui:widget": "text",
         "ui:group": "Text"
       },
+      "style": {
+        "type": "string",
+        "title": "Style",
+        "enum": [
+          "ring",
+          "trip",
+          "flip",
+          "digits"
+        ],
+        "enumLabels": [
+          "Ring",
+          "Trip line",
+          "Flip clock",
+          "Plain digits"
+        ],
+        "ui:widget": "select",
+        "ui:group": "Layout"
+      },
       "titlePosition": {
         "type": "string",
         "title": "Title position",
@@ -101,6 +125,17 @@
           "Left of the clock"
         ],
         "ui:widget": "select",
+        "ui:group": "Layout",
+        "ui:showWhen": {
+          "field": "style",
+          "equals": "digits"
+        }
+      },
+      "centered": {
+        "type": "boolean",
+        "title": "Center the content",
+        "description": "Keeps the countdown and its text together in the middle of the card. The flip clock and a title above the clock are always centered.",
+        "ui:widget": "toggle",
         "ui:group": "Layout"
       },
       "showSeconds": {
@@ -117,9 +152,46 @@
       },
       "showTarget": {
         "type": "boolean",
-        "title": "Show the date and time",
+        "title": "Show the leave time",
         "ui:widget": "toggle",
         "ui:group": "Layout"
+      },
+      "showStart": {
+        "type": "boolean",
+        "title": "Show when the event starts",
+        "description": "Uses the sensor's event_start attribute.",
+        "ui:widget": "toggle",
+        "ui:group": "Layout"
+      },
+      "readyMinutes": {
+        "type": "number",
+        "title": "Get ready at (minutes before leaving)",
+        "description": "The countdown turns amber.",
+        "minimum": 1,
+        "maximum": 60,
+        "ui:widget": "slider",
+        "ui:step": 1,
+        "ui:group": "Timing"
+      },
+      "goMinutes": {
+        "type": "number",
+        "title": "Go now at (minutes before leaving)",
+        "description": "The countdown turns coral and starts to pulse.",
+        "minimum": 1,
+        "maximum": 30,
+        "ui:widget": "slider",
+        "ui:step": 1,
+        "ui:group": "Timing"
+      },
+      "windowMinutes": {
+        "type": "number",
+        "title": "Ring and trip line cover (minutes)",
+        "description": "They stay full until this long before leaving, then count down.",
+        "minimum": 15,
+        "maximum": 240,
+        "ui:widget": "slider",
+        "ui:step": 15,
+        "ui:group": "Timing"
       }
     }
   },

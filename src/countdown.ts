@@ -108,3 +108,44 @@ export function roundUpToMinute(r: Remaining): Remaining {
   if (hours === 24) { hours = 0; days += 1; }
   return { done: false, days, hours, minutes, seconds: 0 };
 }
+
+/** When the event itself begins (the sensor's `event_start` attribute by
+ *  default), or null when the sensor doesn't say. */
+export function eventStart(data: HaState | null, key = 'event_start'): Date | null {
+  const value = data?.attributes?.[key];
+  return typeof value === 'string' ? parseTarget(value) : null;
+}
+
+/** How urgent the countdown is, which sets its colour and label. */
+export type Stage = 'calm' | 'ready' | 'go' | 'left';
+
+/** The stage for the time left before leaving. `readyMinutes` and
+ *  `goMinutes` are the thresholds; at or after the leave time it's 'left'. */
+export function stageOf(msLeft: number, readyMinutes: number, goMinutes: number): Stage {
+  if (msLeft <= 0) return 'left';
+  if (msLeft <= goMinutes * 60_000) return 'go';
+  if (msLeft <= readyMinutes * 60_000) return 'ready';
+  return 'calm';
+}
+
+/** How full the ring is: 1 until the last `windowMinutes`, then draining to
+ *  0 at the leave time. */
+export function ringFraction(msLeft: number, windowMinutes: number): number {
+  if (msLeft <= 0) return 0;
+  const windowMs = Math.max(1, windowMinutes) * 60_000;
+  return Math.min(1, msLeft / windowMs);
+}
+
+/** Where the trip line's leave stop sits (percent along the line). With no
+ *  start time there is no second leg, so leaving is the end of the line. */
+export const TRIP_LEAVE_AT = 62;
+
+/** How far along the trip line the car is, in percent: through the last
+ *  `windowMinutes` it travels from 0 to the leave stop, then on to the event
+ *  over the drive time. Without a drive time it stops at the end. */
+export function tripPosition(msLeft: number, windowMinutes: number, driveMs: number | null): number {
+  const leaveAt = driveMs && driveMs > 0 ? TRIP_LEAVE_AT : 100;
+  if (msLeft > 0) return leaveAt * (1 - ringFraction(msLeft, windowMinutes));
+  if (!driveMs || driveMs <= 0) return 100;
+  return leaveAt + (100 - leaveAt) * Math.min(1, -msLeft / driveMs);
+}

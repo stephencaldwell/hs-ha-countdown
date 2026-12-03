@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeTarget, entityLabel, eventName, isEntityId, normalizeServerUrl, parseTarget, remaining, roundUpToMinute } from './countdown';
+import { activeTarget, entityLabel, eventName, eventStart, isEntityId, normalizeServerUrl, parseTarget, remaining, ringFraction, roundUpToMinute, stageOf, TRIP_LEAVE_AT, tripPosition } from './countdown';
 
 describe('parseTarget', () => {
   it('reads an ISO timestamp with an offset', () => {
@@ -106,5 +106,49 @@ describe('roundUpToMinute', () => {
     expect(roundUpToMinute(whole)).toBe(whole);
     const done = { done: true, days: 0, hours: 0, minutes: 0, seconds: 0 };
     expect(roundUpToMinute(done)).toBe(done);
+  });
+});
+
+describe('eventStart', () => {
+  it('reads event_start as an instant', () => {
+    expect(eventStart({ attributes: { event_start: '2026-11-23T09:30:00-05:00' } })?.toISOString()).toBe('2026-11-23T14:30:00.000Z');
+    expect(eventStart({ attributes: {} })).toBeNull();
+    expect(eventStart(null)).toBeNull();
+  });
+});
+
+describe('stageOf', () => {
+  const min = 60_000;
+  it('moves from calm to ready to go to left at the thresholds', () => {
+    expect(stageOf(16 * min, 15, 5)).toBe('calm');
+    expect(stageOf(15 * min, 15, 5)).toBe('ready');
+    expect(stageOf(5 * min + 1, 15, 5)).toBe('ready');
+    expect(stageOf(5 * min, 15, 5)).toBe('go');
+    expect(stageOf(1, 15, 5)).toBe('go');
+    expect(stageOf(0, 15, 5)).toBe('left');
+    expect(stageOf(-30_000, 15, 5)).toBe('left');
+  });
+});
+
+describe('ringFraction', () => {
+  it('is full until the window, then drains to empty', () => {
+    expect(ringFraction(90 * 60_000, 60)).toBe(1);
+    expect(ringFraction(30 * 60_000, 60)).toBe(0.5);
+    expect(ringFraction(0, 60)).toBe(0);
+  });
+});
+
+describe('tripPosition', () => {
+  const min = 60_000;
+  it('rides to the leave stop, then on to the event', () => {
+    expect(tripPosition(90 * min, 60, 35 * min)).toBe(0);
+    expect(tripPosition(30 * min, 60, 35 * min)).toBe(TRIP_LEAVE_AT / 2);
+    expect(tripPosition(0, 60, 35 * min)).toBe(TRIP_LEAVE_AT);
+    expect(tripPosition(-35 * min, 60, 35 * min)).toBe(100);
+  });
+
+  it('ends the line at leaving when there is no start time', () => {
+    expect(tripPosition(30 * min, 60, null)).toBe(50);
+    expect(tripPosition(-min, 60, null)).toBe(100);
   });
 });
