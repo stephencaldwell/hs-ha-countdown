@@ -83,6 +83,12 @@ release yet, it publishes release `v<version>` with `plugin.tar.gz` and its SHA-
 attached (a version with a `-` such as `1.1.0-beta.1` is marked as a pre-release).
 A push that doesn't bump the version builds and tests but publishes nothing.
 
+`.github/workflows/pull-request.yml` runs the same checks on every pull request and
+attaches the packed plugin to the run as an artifact named
+`hs-ha-countdown-<version>-pr<number>-<commit>`, kept for 14 days. Download it from the
+run's Summary page, unzip it, and install `plugin.tar.gz` on a hub to try the change
+before merging.
+
 To ship a new version, bump `version` in both `manifest.json` and `package.json`
 (the workflow fails if they differ) and push. Install it from the release's
 `plugin.tar.gz` link with **Install from URL…**, or use
